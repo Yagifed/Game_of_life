@@ -1,1 +1,2 @@
-# Jeu_de_la_vie
+# Jeu de la vie
+Simulation game by John Conway
