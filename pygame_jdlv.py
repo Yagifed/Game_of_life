@@ -33,9 +33,19 @@ def main():
     columns = (WIDTH + cell_size - 1) // cell_size
     rows = (HEIGHT + cell_size - 1) // cell_size
     clicked_cells: set[tuple[int, int]] = set()
+    paint_value: bool | None = None
     simulation_running = False
     last_update = pygame.time.get_ticks()
-    char='▶'
+
+    def paint_cell(position, alive):
+        x, y = position
+        if 0 <= x < WIDTH and 0 <= y < HEIGHT and not (x < 30 and y < 30):
+            cell = (x // cell_size, y // cell_size)
+            if alive:
+                clicked_cells.add(cell)
+            else:
+                clicked_cells.discard(cell)
+
     def toggle_simulation():
         nonlocal simulation_running, last_update
         simulation_running = not simulation_running
@@ -50,6 +60,18 @@ def main():
         for event in events:
             if event.type == pygame.QUIT:
                 running = False
+            elif (
+                event.type == pygame.KEYDOWN
+                and event.mod & pygame.KMOD_SHIFT
+                and event.unicode == "+"
+            ):
+                cell_size = min(cell_size + 5, 60)
+            elif (
+                event.type == pygame.KEYDOWN
+                and event.mod & pygame.KMOD_SHIFT
+                and event.unicode == "°"
+            ):
+                cell_size = max(cell_size - 5, 5)
             elif event.type == pygame.VIDEORESIZE:
                 WIDTH, HEIGHT = event.size
                 screen = pygame.display.set_mode((WIDTH, HEIGHT), pygame.RESIZABLE)
@@ -63,16 +85,16 @@ def main():
                 }
             elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 x, y = event.pos
-                if (
-                    0 <= x < WIDTH
-                    and 0 <= y < HEIGHT
-                    and not (x < 30 and y < 30)
-                ):
+                if 0 <= x < WIDTH and 0 <= y < HEIGHT and not (x < 30 and y < 30):
                     cell = (x // cell_size, y // cell_size)
-                    if cell in clicked_cells and pygame.time.get_ticks() - last_update >= 100:
-                        clicked_cells.remove(cell)
-                    else:
-                        clicked_cells.add(cell)
+                    paint_value = cell not in clicked_cells
+                    paint_cell(event.pos, paint_value)
+                else:
+                    paint_value = None
+            elif event.type == pygame.MOUSEMOTION and event.buttons[0] and paint_value is not None:
+                paint_cell(event.pos, paint_value)
+            elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
+                paint_value = None
         if pygame.key.get_pressed()[pygame.K_SPACE] and pygame.time.get_ticks() - last_update >=100:
             toggle_simulation()
 
